@@ -9,6 +9,15 @@
       "yaw_rate": 0.0,
       "step_height": 0.0,
       "max_allowed_tilt_deg": 30.0
+    },
+    {
+      "id": "SC-002",
+      "name": "stairs_turn_heading_drift",
+      "terrain": "stairs",
+      "vx": 0.4,
+      "yaw_rate": 0.8,
+      "step_height": 0.03,
+      "max_allowed_tilt_deg": 25.0
     }
   ]
 }
