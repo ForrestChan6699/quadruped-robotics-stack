@@ -2,32 +2,47 @@ name: Maturity Gate & AI RSI Loop
 
 on:
   pull_request:
-    paths: ['training/**', 'intelligence/**', 'ros2/**']
+    paths:
+      - 'training/**'
+      - 'intelligence/**'
+      - 'ros2/**'
   issues:
     types: [labeled]
 
+permissions:
+  contents: write
+  pull-requests: write
+  issues: read
+
 jobs:
-  # Job 1: 研发提交 PR 时，执行层 Agent 自动审查 + 跑回归用例 + 输出成熟度分
+  # Job 1: 研发提交 PR 时，执行层 Agent 自动审查 + 跑仿真回归 + 输出成熟度分
   maturity-gate:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Run AI Code Review (Dynamic Rules)
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
         run: |
           python3 .ai-maturity/agents/eval_and_review.py \
             --mode review \
             --rules .ai-maturity/rules/review_rules.md \
-            --diff "$(git diff origin/main...HEAD)"
+            --diff "$(git diff origin/${{ github.base_ref }}...HEAD)"
+
       - name: Run MuJoCo Regression Corner Cases
         run: |
-          # 运行由 RSI 不断扩充的极端工况测试集，输出通过率 JSON
           python3 .ai-maturity/agents/eval_and_review.py \
             --mode sim_regression \
             --scenarios .ai-maturity/scenarios/corner_cases.json
-      - name: Compute Maturity Score & Comment PR
+
+      - name: Compute Maturity Score & Gate Check
         run: |
           python3 .ai-maturity/agents/eval_and_review.py --mode score
 
@@ -36,18 +51,25 @@ jobs:
     if: github.event_name == 'issues' && github.event.label.name == 'sim2real-failure'
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Trigger Meta-Agent RSI Optimization
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
         run: |
           python3 .ai-maturity/agents/meta_rsi_optimizer.py \
-            --issue-body "${{ github.event.issue.body }}" \
+            --issue-body "$ISSUE_BODY" \
             --current-rules .ai-maturity/rules/review_rules.md \
             --current-scenarios .ai-maturity/scenarios/corner_cases.json
+
       - name: Create PR for Human-in-the-Loop (HITL) Approval
         uses: peter-evans/create-pull-request@v6
         with:
+          commit-message: "chore(ai-rsi): evolve review rules and sim corner cases"
           title: "[AI-RSI] Auto-evolve review rules & sim corner cases"
-          body: "基于最新逃逸故障，Meta-Agent 已完成历史回放验证并更新门禁规则与仿真回归集，请 EPG 审批合并。"
+          body: "基于最新逃逸故障（Issue #${{ github.event.issue.number }}），Meta-Agent 已更新代码审查规则与仿真回归用例，请 EPG 审批合并。"
           branch: rsi/auto-evolve-${{ github.run_id }}
