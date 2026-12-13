@@ -1,9 +1,9 @@
 # Project: Embodied Quadruped Software Maturity & AI RSI MVP
 
 ## 1. 项目背景与目标
-本项目面向 **200 人规模的具身机器狗（Quadruped Robot）研发团队**，旨在基于开源仓库 `darshmenon/quadruped-robotics-stack`（Fork 至 `ForrestChan6699/quadruped-robotics-stack`），搭建一套**软件成熟度自动化评估 + 受控 AI 递归自迭代（Bounded AI RSI）**的 MVP Demo。
+本项目面向 **小规模的具身机器狗（Quadruped Robot）研发团队**，旨在基于开源仓库 `darshmenon/quadruped-robotics-stack`（Fork 至 `ForrestChan6699/quadruped-robotics-stack`），搭建一套**软件成熟度自动化评估 + 受控 AI 递归自迭代（Bounded AI RSI）**的 MVP Demo。
 
-后续验证跑通后，将把数据源从开源仓库平滑迁移至公司内部系统（GitLab / Jira / 产线 EOL / 真机 Rosbag）。
+
 
 ### MVP 聚焦范围（2 个核心维度）
 1. **主维度 — 交付质量与安全门禁**：拦截高风险 PR，降低缺陷逃逸率。
@@ -18,7 +18,7 @@
   * 核心动作：读取动态规则库审查 Git Diff -> 运行 MuJoCo 极端工况回归集 -> 输出 `maturity_report.json` 并执行 CI 门禁拦截（不达标则 `exit 1`）。
 * **第二层：RSI 元优化层（`meta_rsi_optimizer.py`）**
   * 触发时机：仓库新增带有 `sim2real-failure` 标签的 Issue（模拟真机/Gazebo 逃逸故障）。
-  * 核心动作：分析故障日志与漏检根因 -> 自动向 `review_rules.md` 追加精准审查规则 -> 自动向 `corner_cases.json` 注入新极端工况 -> 通过 GitHub Actions 自动发起 `[AI-RSI]` PR，由人工（EPG）审批合并（HITL）。
+  * 核心动作：分析故障日志与漏检根因 -> 自动向 `review_rules.md` 追加精准审查规则 -> 自动向 `corner_cases.json` 注入新极端工况 -> 通过 GitHub Actions 自动发起 `[AI-RSI]` PR，由人工审批合并（HITL）。
 
 ---
 
@@ -71,4 +71,4 @@ quadruped-robotics-stack/
 3. 历史回放验证（Offline Replay）：
 • 在 meta_rsi_optimizer.py 提出新规则前，增加离线回放校验脚本：验证新规则能拦截历史故障 Diff，同时对正常 PR 不产生误报。
 4. 可视化成熟度看板：
-• 基于历次 maturity_report.json 生成一个单页静态 HTML 或 Markdown 趋势图（展示 V1 -> V2 缺陷拦截率与仿真通过率变化），用于内部立项演示。
+• 基于历次 maturity_report.json 生成一个单页静态 HTML 或 Markdown 趋势图（展示 V1 -> V2 缺陷拦截率与仿真通过率变化）
